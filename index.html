@@ -1,0 +1,186 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>YAHIA AI - مولد الصور بالذكاء الاصطناعي</title>
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@300;400;600;800&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg: #000000;
+      --white: #ffffff;
+      --glass: rgba(255, 255, 255, 0.05);
+      --border: rgba(255, 255, 255, 0.15);
+      --muted: #a0a0a0;
+      --radius: 18px;
+      --error: #ff4d4d;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      background: var(--bg);
+      color: var(--white);
+      font-family: 'Cairo', system-ui, sans-serif;
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+    #stars { position: fixed; inset: 0; z-index: -1; }
+   .container {
+      max-width: 900px; margin: 0 auto; padding: 40px 20px;
+      min-height: 100vh; display: flex; flex-direction: column;
+      align-items: center; justify-content: center; gap: 40px;
+    }
+   .logo {
+      font-size: clamp(2.5rem, 7vw, 4.5rem); font-weight: 800; letter-spacing: 2px;
+      text-shadow: 0 0 10px rgba(255,255,255,0.8), 0 0 20px rgba(255,255,255,0.6), 0 0 40px rgba(255,255,255,0.4);
+      animation: pulse 2s ease-in-out infinite alternate;
+    }
+    @keyframes pulse {
+      from { text-shadow: 0 0 10px rgba(255,255,255,0.8), 0 0 20px rgba(255,255,255,0.6), 0 0 40px rgba(255,255,255,0.4); }
+      to { text-shadow: 0 0 20px rgba(255,255,255,1), 0 0 40px rgba(255,255,255,0.8), 0 0 60px rgba(255,255,255,0.6); }
+    }
+   .subtitle { color: var(--muted); font-size: 1.1rem; margin-top: -20px; text-align: center; }
+   .generator {
+      width: 100%; padding: 32px; border-radius: var(--radius);
+      background: var(--glass); border: 1px solid var(--border);
+      backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px);
+      box-shadow: 0 0 40px rgba(255,255,255,0.1);
+    }
+   .input-group { display: flex; flex-direction: column; gap: 16px; }
+    textarea {
+      width: 100%; min-height: 120px; padding: 18px; border-radius: 14px;
+      background: rgba(0,0,0,0.4); border: 1px solid var(--border);
+      color: var(--white); font-size: 1rem; font-family: inherit;
+      resize: vertical; outline: none; transition: all 0.3s ease;
+    }
+    textarea:focus { border-color: rgba(255,255,255,0.5); box-shadow: 0 0 20px rgba(255,255,255,0.2); }
+    textarea::placeholder { color: #666; }
+   .btn {
+      padding: 16px 32px; border-radius: 999px; border: 1px solid var(--white);
+      background: transparent; color: var(--white); font-size: 1.1rem;
+      font-weight: 700; cursor: pointer; transition: all 0.3s ease;
+    }
+   .btn:hover:not(:disabled) {
+      background: var(--white); color: #000;
+      box-shadow: 0 0 20px rgba(255,255,255,0.8), 0 0 40px rgba(255,255,255,0.6);
+      transform: translateY(-2px);
+    }
+   .btn:disabled { opacity: 0.4; cursor: not-allowed; }
+   .result { width: 100%; display: none; flex-direction: column; gap: 20px; align-items: center; animation: fadeIn 0.6s ease; }
+   .result.show { display: flex; }
+    @keyframes fadeIn { from { opacity: 0; transform: translateY(20px); } to { opacity: 1; transform: translateY(0); } }
+   .result img { max-width: 100%; border-radius: var(--radius); border: 1px solid var(--border); box-shadow: 0 0 40px rgba(255,255,255,0.15); }
+   .actions { display: flex; gap: 12px; flex-wrap: wrap; justify-content: center; }
+   .loader { display: none; width: 50px; height: 50px; border: 3px solid rgba(255,255,255,0.2); border-top-color: var(--white); border-radius: 50%; animation: spin 1s linear infinite; margin: 20px auto; }
+   .loader.show { display: block; }
+    @keyframes spin { to { transform: rotate(360deg); } }
+   .error { display: none; padding: 12px 20px; border-radius: 12px; background: rgba(255,77,77,0.1); border: 1px solid rgba(255,77,77,0.3); color: var(--error); text-align: center; }
+   .error.show { display: block; }
+    footer { color: var(--muted); font-size: 0.9rem; text-align: center; margin-top: 20px; }
+  </style>
+</head>
+<body>
+  <canvas id="stars"></canvas>
+  <div class="container">
+    <div>
+      <h1 class="logo">YAHIA AI</h1>
+      <p class="subtitle">مولد الصور بالذكاء الاصطناعي - Replicate SDXL</p>
+    </div>
+    <div class="generator">
+      <div class="input-group">
+        <textarea id="prompt" placeholder="اكتب وصف الصورة... مثال: astronaut cat on the moon, cinematic, 4k"></textarea>
+        <button class="btn" id="generateBtn" onclick="generateImage()">✨ إنشاء الصورة</button>
+      </div>
+      <div class="loader" id="loader"></div>
+      <div class="error" id="error"></div>
+      <div class="result" id="result">
+        <img id="generatedImg" src="" alt="Generated Image">
+        <div class="actions">
+          <button class="btn" onclick="downloadImage()">تحميل الصورة ⬇</button>
+          <button class="btn" onclick="reset()">إنشاء صورة جديدة</button>
+        </div>
+      </div>
+    </div>
+    <footer>All rights reserved © Yahia Yassen 2026</footer>
+  </div>
+
+  <script>
+    // نجوم 3D
+    const canvas = document.getElementById('stars');
+    const ctx = canvas.getContext('2d');
+    let w, h, stars = [];
+    const STAR_COUNT = 400, FOCAL_LENGTH = 300;
+    function resize() { w = canvas.width = window.innerWidth; h = canvas.height = window.innerHeight; }
+    window.addEventListener('resize', resize); resize();
+    for (let i = 0; i < STAR_COUNT; i++) {
+      stars.push({ x: (Math.random() - 0.5) * w * 3, y: (Math.random() - 0.5) * h * 3, z: Math.random() * w });
+    }
+    function animate() {
+      ctx.fillStyle = 'rgba(0,0,0,0.3)'; ctx.fillRect(0, 0, w, h);
+      const cx = w / 2, cy = h / 2;
+      for (let star of stars) {
+        star.z -= 1.5;
+        if (star.z <= 0) { star.x = (Math.random() - 0.5) * w * 3; star.y = (Math.random() - 0.5) * h * 3; star.z = w; }
+        const sx = star.x * (FOCAL_LENGTH / star.z) + cx;
+        const sy = star.y * (FOCAL_LENGTH / star.z) + cy;
+        const r = (1 - star.z / w) * 2;
+        ctx.beginPath(); ctx.arc(sx, sy, r, 0, 6.28);
+        ctx.fillStyle = `rgba(255,255,255,${1 - star.z / w})`; ctx.shadowBlur = r * 2; ctx.shadowColor = '#fff';
+        ctx.fill(); ctx.shadowBlur = 0;
+      }
+      requestAnimationFrame(animate);
+    }
+    animate();
+
+    // Replicate API
+    const REPLICATE_API_TOKEN = 'r8_QGJdrE7D5bk80zhhcVGS9NH1fPPY5Xc2M7kWs';
+    async function generateImage() {
+      const prompt = document.getElementById('prompt').value.trim();
+      const btn = document.getElementById('generateBtn');
+      const loader = document.getElementById('loader');
+      const result = document.getElementById('result');
+      const error = document.getElementById('error');
+      if (!prompt) return showError('اكتب وصف للصورة الأول');
+      btn.disabled = true; loader.classList.add('show'); result.classList.remove('show'); error.classList.remove('show');
+      try {
+        const startResponse = await fetch('https://api.replicate.com/v1/predictions', {
+          method: 'POST',
+          headers: { 'Authorization': `Bearer ${REPLICATE_API_TOKEN}`, 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            version: "39ed52f2a78e934b3ba6e2a89f5b1c712de7dfea535525255b1aa35c5565e08b",
+            input: { prompt: prompt, width: 1024, height: 1024, num_outputs: 1 }
+          })
+        });
+        if (!startResponse.ok) throw new Error('فشل بدء التوليد - اتأكد من الرصيد');
+        let prediction = await startResponse.json();
+        while (prediction.status!== "succeeded" && prediction.status!== "failed") {
+          await new Promise(resolve => setTimeout(resolve, 1000));
+          const statusResponse = await fetch(`https://api.replicate.com/v1/predictions/${prediction.id}`, {
+            headers: { 'Authorization': `Bearer ${REPLICATE_API_TOKEN}` }
+          });
+          prediction = await statusResponse.json();
+        }
+        if (prediction.status === "failed") throw new Error('فشل توليد الصورة');
+        const img = document.getElementById('generatedImg');
+        img.src = prediction.output[0];
+        img.onload = () => { loader.classList.remove('show'); result.classList.add('show'); btn.disabled = false; };
+      } catch (err) {
+        loader.classList.remove('show'); btn.disabled = false; showError(`خطأ: ${err.message}`);
+      }
+    }
+    function showError(msg) { const error = document.getElementById('error'); error.textContent = msg; error.classList.add('show'); }
+    function downloadImage() {
+      const img = document.getElementById('generatedImg');
+      const a = document.createElement('a'); a.href = img.src; a.download = `YAHIA-AI-${Date.now()}.png`; a.click();
+    }
+    function reset() {
+      document.getElementById('prompt').value = '';
+      document.getElementById('result').classList.remove('show');
+      document.getElementById('error').classList.remove('show');
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+    document.getElementById('prompt').addEventListener('keydown', (e) => {
+      if (e.key === 'Enter' && e.ctrlKey) generateImage();
+    });
+  </script>
+</body>
+</html>
